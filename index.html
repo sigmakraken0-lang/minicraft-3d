@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MiniCraft 3D Browser</title>
+<style>
+    body { margin: 0; overflow: hidden; }
+    #menu {
+        position: absolute; inset:0;
+        display: flex; flex-direction: column;
+        justify-content: center; align-items: center;
+        background: #111;
+        color: white; font-family: Arial;
+        z-index: 10;
+    }
+    button { padding: 15px 40px; font-size: 20px; cursor: pointer; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div id="menu">
+    <h1>MiniCraft 3D Browser</h1>
+    <button onclick="startGame()">Play</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/examples/js/controls/PointerLockControls.js"></script>
+
+<script>
+let scene, camera, renderer, controls;
+let playerBox;
+let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+let velocity = new THREE.Vector3();
+
+const menu = document.getElementById("menu");
+
+function startGame() {
+    menu.style.display = "none";
+
+    // Сцена
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87CEEB);
+
+    // Камера
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+
+    // Рендер
+    renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Свет
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(5,10,7);
+    scene.add(light);
+
+    // Земля
+    const groundGeometry = new THREE.BoxGeometry(50,1,50);
+    const groundMaterial = new THREE.MeshStandardMaterial({color:0x3a7d44});
+    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    ground.position.y = -1;
+    scene.add(ground);
+
+    // Игрок (красный куб)
+    const playerGeometry = new THREE.BoxGeometry(1,2,1);
+    const playerMaterial = new THREE.MeshStandardMaterial({color:0xff0000});
+    playerBox = new THREE.Mesh(playerGeometry, playerMaterial);
+    playerBox.position.set(0,1,0);
+    scene.add(playerBox);
+
+    // Контроль мышью
+    controls = new THREE.PointerLockControls(camera, document.body);
+    document.body.addEventListener('click', () => { controls.lock(); });
+
+    camera.position.set(0,2,5);
+    controls.getObject().position.copy(playerBox.position);
+
+    // События клавиш
+    document.addEventListener('keydown', (e)=>{ switch(e.code){ case 'KeyW': moveForward=true; break; case 'KeyS': moveBackward=true; break; case 'KeyA': moveLeft=true; break; case 'KeyD': moveRight=true; break; }});
+    document.addEventListener('keyup', (e)=>{ switch(e.code){ case 'KeyW': moveForward=false; break; case 'KeyS': moveBackward=false; break; case 'KeyA': moveLeft=false; break; case 'KeyD': moveRight=false; break; }});
+
+    animate();
+}
+
+function animate(){
+    requestAnimationFrame(animate);
+
+    // Движение игрока
+    const speed = 0.1;
+    velocity.set(0,0,0);
+    if(moveForward) velocity.z -= speed;
+    if(moveBackward) velocity.z += speed;
+    if(moveLeft) velocity.x -= speed;
+    if(moveRight) velocity.x += speed;
+
+    playerBox.position.add(velocity);
+    controls.getObject().position.copy(playerBox.position).add(new THREE.Vector3(0,1,0));
+
+    renderer.render(scene,camera);
+}
+</script>
+</body>
+</html>
